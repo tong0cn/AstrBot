@@ -1532,6 +1532,12 @@
             "hint": "任意項目です。CA 証明書ファイルのパスを指定します。"
           }
         },
+        "plugin_icon_shape": {
+          "description": "プラグインアイコンの形状"
+        },
+        "plugin_icon_radius": {
+          "description": "プラグインアイコンのカスタム角丸の割合 (0-50、50 で円形)"
+        },
         "totp": {
           "enable": {
             "description": "WebUI の TOTP 二要素認証を有効化",

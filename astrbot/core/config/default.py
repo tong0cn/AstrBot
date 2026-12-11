@@ -282,6 +282,9 @@ DEFAULT_CONFIG = {
             "key_file": "",
             "ca_certs": "",
         },
+        # WebUI plugin icon shape and custom corner radius (percent of the icon box).
+        "plugin_icon_shape": "rounded",
+        "plugin_icon_radius": 16,
     },
     "platform": [],
     "platform_specific": {
@@ -5111,6 +5114,15 @@ CONFIG_METADATA_3_SYSTEM = {
                         "type": "string",
                         "hint": "可选。用于指定 CA 证书文件路径。",
                         "condition": {"dashboard.ssl.enable": True},
+                    },
+                    "dashboard.plugin_icon_shape": {
+                        "description": "插件图标形状",
+                        "type": "string",
+                        "options": ["square", "circle", "rounded", "custom"],
+                    },
+                    "dashboard.plugin_icon_radius": {
+                        "description": "插件图标自定义圆角百分比 (0-50，50 即圆形)",
+                        "type": "int",
                     },
                     "log_file_enable": {
                         "description": "启用文件日志",

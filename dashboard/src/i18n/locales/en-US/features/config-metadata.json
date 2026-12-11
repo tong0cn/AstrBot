@@ -1427,6 +1427,12 @@
             "hint": "Optional. Path to CA certificate file."
           }
         },
+        "plugin_icon_shape": {
+          "description": "Plugin icon shape"
+        },
+        "plugin_icon_radius": {
+          "description": "Custom plugin icon corner radius percentage (0-50, 50 renders a circle)"
+        },
         "totp": {
           "enable": {
             "description": "Enable WebUI TOTP",

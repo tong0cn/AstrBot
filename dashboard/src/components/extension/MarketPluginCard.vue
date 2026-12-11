@@ -283,7 +283,7 @@ const handleOpen = () => {
 .plugin-cover__image {
   width: 76px;
   height: 76px;
-  border-radius: 8px;
+  border-radius: var(--astrbot-plugin-icon-radius, 15.625%);
   object-fit: cover;
 }
 

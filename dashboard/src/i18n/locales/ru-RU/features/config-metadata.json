@@ -1532,6 +1532,12 @@
                         "hint": "Опционально. Путь к сертификату CA."
                     }
                 },
+                "plugin_icon_shape": {
+                    "description": "Форма значков плагинов"
+                },
+                "plugin_icon_radius": {
+                    "description": "Свой радиус скругления значков плагинов в процентах (0-50, 50 — круг)"
+                },
                 "totp": {
                     "enable": {
                         "description": "Включить TOTP для WebUI",

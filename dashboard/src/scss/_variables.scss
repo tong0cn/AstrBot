@@ -23,6 +23,8 @@ $code-text-color: #111827 !default;
   --astrbot-radius-card: 20px;
   --astrbot-radius-dialog: 28px;
   --astrbot-radius-pill: 9999px;
+  /* Percentage of the square plugin icon box (50% = circle). */
+  --astrbot-plugin-icon-radius: 15.625%;
 }
 
 $body-font-family: 'Outfit', 'Noto Sans', $cjk-sans-fallback, sans-serif !default;

@@ -126,6 +126,22 @@
       "reset": "Reset to Default"
     }
   },
+  "pluginIconShape": {
+    "title": "Plugin icon shape",
+    "subtitle": "Customize the plugin icon shape in the sidebar and the plugin market",
+    "label": "Choose icon shape",
+    "radiusLabel": "Custom corner radius percentage",
+    "options": {
+      "square": "Square",
+      "circle": "Circle",
+      "rounded": "Rounded",
+      "custom": "Custom"
+    },
+    "messages": {
+      "applied": "Plugin icon shape saved and applied to the sidebar and the plugin market immediately.",
+      "saveFailed": "Failed to save the plugin icon shape; the previous setting was restored."
+    }
+  },
   "system": {
     "title": "System",
     "onboarding": {

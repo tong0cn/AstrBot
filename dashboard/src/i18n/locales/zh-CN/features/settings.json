@@ -126,6 +126,22 @@
       "reset": "恢复默认"
     }
   },
+  "pluginIconShape": {
+    "title": "插件图标形状",
+    "subtitle": "自定义菜单栏和插件市场的插件图标shape",
+    "label": "选择图标形状",
+    "radiusLabel": "自定义圆角百分比",
+    "options": {
+      "square": "方形",
+      "circle": "圆形",
+      "rounded": "圆角",
+      "custom": "自定义"
+    },
+    "messages": {
+      "applied": "插件图标形状已保存，并已在菜单栏和插件市场立即生效。",
+      "saveFailed": "保存插件图标形状失败，已恢复原设置。"
+    }
+  },
   "system": {
     "title": "系统",
     "onboarding": {

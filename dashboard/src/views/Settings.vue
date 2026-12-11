@@ -148,6 +148,22 @@
                             </div>
                         </div>
 
+                        <div class="settings-list-card settings-list-card--plugin-icon-shape">
+                            <div class="settings-item settings-item--stack settings-item--proxy">
+                                <div class="settings-item__label">
+                                    <div class="settings-item__title">{{ tm('pluginIconShape.title') }}</div>
+                                    <div class="settings-item__subtitle">{{ tm('pluginIconShape.subtitle') }}</div>
+                                </div>
+                                <div class="settings-item__control settings-item__control--proxy">
+                                    <PluginIconShapeSelector
+                                        :model-value="pluginIconShapeValue"
+                                        :custom-radius="pluginIconRadiusValue"
+                                        @change="onPluginIconShapeChange"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
                     </div>
                 </section>
 
@@ -534,6 +550,7 @@ import AstrBotConfigV4 from '@/components/shared/AstrBotConfigV4.vue';
 import WaitingForRestart from '@/components/shared/WaitingForRestart.vue';
 import ProxySelector from '@/components/shared/ProxySelector.vue';
 import PypiMirrorSelector from '@/components/shared/PypiMirrorSelector.vue';
+import PluginIconShapeSelector from '@/components/shared/PluginIconShapeSelector.vue';
 import BackupDialog from '@/components/shared/BackupDialog.vue';
 import StorageCleanupPanel from '@/components/shared/StorageCleanupPanel.vue';
 import LogExportButton from '@/components/shared/LogExportButton.vue';
@@ -541,6 +558,13 @@ import DashboardTwoFactorDialog from '@/components/shared/DashboardTwoFactorDial
 import ChangelogDialog from '@/components/shared/ChangelogDialog.vue';
 import { restartAstrBot as restartAstrBotRuntime } from '@/utils/restartAstrBot';
 import { copyToClipboard } from '@/utils/clipboard';
+import {
+    DEFAULT_PLUGIN_ICON_RADIUS_PERCENT,
+    DEFAULT_PLUGIN_ICON_SHAPE,
+    applyPluginIconShape,
+    normalizePluginIconRadiusPercent,
+    normalizePluginIconShape,
+} from '@/utils/pluginIconShape';
 import { useI18n, useModuleI18n } from '@/i18n/composables';
 import { useTheme } from 'vuetify';
 import { PurpleTheme } from '@/theme/LightTheme';
@@ -625,6 +649,10 @@ const serverClockTickMs = ref(null);
 const serverClockTimer = ref(null);
 const activeSettingsSection = ref('general');
 const changelogDialog = ref(false);
+const pluginIconShapeValue = ref(DEFAULT_PLUGIN_ICON_SHAPE);
+const pluginIconRadiusValue = ref(DEFAULT_PLUGIN_ICON_RADIUS_PERCENT);
+const pluginIconShapeDirty = ref(false);
+const pluginIconShapeSaveTimer = ref(null);
 
 const apiKeyExpiryOptions = computed(() => [
     { title: tm('apiKey.expiryOptions.day1'), value: 1 },
@@ -901,6 +929,9 @@ const loadSystemConfig = async () => {
         serverClockTickMs.value = serverClockAnchorMs.value;
         systemConfigLastSavedSnapshot.value = JSON.stringify(systemConfigData.value || {});
         systemConfigRestartRequired.value = false;
+        if (!pluginIconShapeDirty.value) {
+            applyPluginIconShapeValues(systemConfigData.value);
+        }
     } catch (error) {
         showToast(error?.response?.data?.message || tm('systemConfig.messages.loadFailed'), 'error');
     } finally {
@@ -972,6 +1003,99 @@ const saveSystemConfig = async (configOverride = null, headers = {}, allow2faPro
     } finally {
         systemConfigSaving.value = false;
     }
+};
+
+const PLUGIN_ICON_SHAPE_SAVE_RETRY_DELAY = 600;
+
+// Like the other Appearance options, the icon shape applies immediately and is
+// written straight to the config. It never needs a restart, so it does not go
+// through the shared system-config save flow above.
+const pluginIconShapeKey = () => `${pluginIconShapeValue.value}:${pluginIconRadiusValue.value}`;
+const pluginIconShapeConfigKey = (config) => (
+    `${normalizePluginIconShape(config?.dashboard?.plugin_icon_shape)}:${normalizePluginIconRadiusPercent(config?.dashboard?.plugin_icon_radius)}`
+);
+
+const applyPluginIconShapeValues = (config) => {
+    pluginIconShapeValue.value = normalizePluginIconShape(config?.dashboard?.plugin_icon_shape);
+    pluginIconRadiusValue.value = normalizePluginIconRadiusPercent(config?.dashboard?.plugin_icon_radius);
+    applyPluginIconShape(pluginIconShapeValue.value, pluginIconRadiusValue.value);
+    pluginIconShapeDirty.value = false;
+};
+
+const buildPluginIconShapePayload = () => {
+    const payload = JSON.parse(JSON.stringify(systemConfigData.value || {}));
+    if (!payload.dashboard || typeof payload.dashboard !== 'object') {
+        payload.dashboard = {};
+    }
+    payload.dashboard.plugin_icon_shape = pluginIconShapeValue.value;
+    payload.dashboard.plugin_icon_radius = pluginIconRadiusValue.value;
+    return payload;
+};
+
+const savePluginIconShape = async () => {
+    if (pluginIconShapeSaveTimer.value) {
+        clearTimeout(pluginIconShapeSaveTimer.value);
+        pluginIconShapeSaveTimer.value = null;
+    }
+    if (!pluginIconShapeDirty.value) return;
+    // Wait for the shared config state: it must be loaded and not owned by
+    // another save, otherwise this payload would overwrite pending edits.
+    if (systemConfigLoading.value || systemConfigSaving.value) {
+        schedulePluginIconShapeSave(PLUGIN_ICON_SHAPE_SAVE_RETRY_DELAY);
+        return;
+    }
+    if (!Object.keys(systemConfigData.value || {}).length) return;
+
+    // Hold the shared save flag so the auto-save cannot post an older payload
+    // while this request is in flight.
+    systemConfigSaving.value = true;
+    const payload = buildPluginIconShapePayload();
+    try {
+        const res = await systemConfigApi.update(payload);
+        if (res.data.status !== 'ok') {
+            showToast(res.data.message || tm('pluginIconShape.messages.saveFailed'), 'error');
+            applyPluginIconShapeValues(systemConfigData.value);
+            return;
+        }
+        systemConfigData.value = payload;
+        systemConfigLastSavedSnapshot.value = JSON.stringify(payload);
+        if (pluginIconShapeKey() !== pluginIconShapeConfigKey(payload)) {
+            // A newer selection arrived while saving; persist that one next.
+            schedulePluginIconShapeSave(PLUGIN_ICON_SHAPE_SAVE_RETRY_DELAY);
+            return;
+        }
+        applyPluginIconShapeValues(payload);
+        showToast(tm('pluginIconShape.messages.applied'), 'success');
+    } catch (error) {
+        showToast(error?.response?.data?.message || tm('pluginIconShape.messages.saveFailed'), 'error');
+        applyPluginIconShapeValues(systemConfigData.value);
+    } finally {
+        systemConfigSaving.value = false;
+    }
+};
+
+const schedulePluginIconShapeSave = (delay) => {
+    if (pluginIconShapeSaveTimer.value) {
+        clearTimeout(pluginIconShapeSaveTimer.value);
+    }
+    pluginIconShapeSaveTimer.value = setTimeout(() => {
+        pluginIconShapeSaveTimer.value = null;
+        void savePluginIconShape();
+    }, delay);
+};
+
+const onPluginIconShapeChange = ({ shape, radius }) => {
+    const nextShape = normalizePluginIconShape(shape);
+    const nextRadius = normalizePluginIconRadiusPercent(radius);
+    if (nextShape === pluginIconShapeValue.value && nextRadius === pluginIconRadiusValue.value) {
+        return;
+    }
+    pluginIconShapeValue.value = nextShape;
+    pluginIconRadiusValue.value = nextRadius;
+    pluginIconShapeDirty.value = true;
+    applyPluginIconShape(nextShape, nextRadius);
+    // Both a picked shape and a committed custom percentage persist right away.
+    void savePluginIconShape();
 };
 
 const scheduleSystemConfigAutoSave = (delay = 250) => {
@@ -1196,6 +1320,9 @@ onUnmounted(() => {
         clearTimeout(systemConfigAutoSaveTimer.value);
         systemConfigAutoSaveTimer.value = null;
     }
+    if (pluginIconShapeSaveTimer.value) {
+        void savePluginIconShape();
+    }
 });
 </script>
 
@@ -1343,6 +1470,10 @@ onUnmounted(() => {
 
 .settings-list-card:not(:last-child) {
     margin-bottom: 28px;
+}
+
+.settings-list-card--plugin-icon-shape {
+    margin-bottom: 30px;
 }
 
 .settings-item {

@@ -150,7 +150,7 @@ Global settings are under `System Settings` at the bottom of the sidebar:
 The page title and section navigation stay fixed while only the settings pane on the right scrolls.
 
 - `General`: timezone, external callback address, logs, cache, and the user experience improvement program. Below `Cache`, find `User Experience Improvement Program` and turn on `Disable User Experience Improvement Program` to stop uploading usage statistics.
-- `Appearance`: theme colors.
+- `Appearance`: theme colors and the plugin icon shape. The shape can be square, circle, rounded, or a custom corner radius; switching applies immediately to the plugin icons in the sidebar's Extensions group and to the icons in the plugin page's Installed and Plugin Market views. The radius scales with each icon; the custom value is a percentage, where 50% renders a circle.
 - `Network`: HTTP proxy, Python package sources, and GitHub proxy. For the address to use when AstrBot runs in Docker, see [Deploy with Docker](../deploy/astrbot/docker.md).
 - `Security`: WebUI HTTPS, login rate limits, and TOTP.
 - `Maintenance`: backup, restore, diagnostic export, restart, and Reopen setup.

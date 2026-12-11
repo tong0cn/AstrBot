@@ -8,6 +8,7 @@ import { useRouterLoadingStore } from "@/stores/routerLoading";
 import { useCommonStore } from "@/stores/common";
 import { useMobileDrawerStore } from "@/stores/mobileDrawer";
 import { statsApi } from "@/api/v1";
+import { loadPluginIconShape } from "@/utils/pluginIconShape";
 import {
   ensurePlatformLogosLoaded,
   PLATFORM_LOGO_CHECK_INTERVAL_MS,
@@ -111,6 +112,7 @@ const refreshVisiblePlatformLogos = () => {
 };
 
 onMounted(() => {
+  void loadPluginIconShape();
   document.addEventListener("error", refreshPlatformLogosOnError, true);
   document.addEventListener("visibilitychange", refreshVisiblePlatformLogos);
   refreshVisiblePlatformLogos();

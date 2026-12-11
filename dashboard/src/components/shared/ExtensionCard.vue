@@ -563,7 +563,7 @@ const openView = () => {
 .extension-logo {
   width: 64px;
   height: 64px;
-  border-radius: 10px;
+  border-radius: var(--astrbot-plugin-icon-radius, 15.625%);
   object-fit: cover;
 }
 
